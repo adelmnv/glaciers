@@ -1,0 +1,10 @@
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+*.tif
+*.npz
+*.pt
+*.sqlite
+.claude/settings.local.json

@@ -1,0 +1,28 @@
+:root {
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --text: #1b2733;
+  --muted: #5f6f7f;
+  --border: #dde3e9;
+  --grid: #e5e9ee;
+  --hover: #eef5fb;
+  --head: #0b2e4a;
+  font-family: system-ui, 'Segoe UI', Roboto, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11161c;
+    --panel: #1a222b;
+    --text: #e6edf3;
+    --muted: #93a1b0;
+    --border: #2c3845;
+    --grid: #26313c;
+    --hover: #22303d;
+    --head: #07192a;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); }
+a { color: #0a84ff; }
