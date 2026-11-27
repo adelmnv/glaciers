@@ -31,11 +31,15 @@ BANDS = [("blue", "blue"), ("green", "green"), ("red", "red"), ("nir08", "nir"),
 
 
 def qa_flags(qa):
+    """Облако = бит 3 (cloud) с высокой достоверностью (биты 8–9 == 3) или cirrus высокой достоверности.
+    Биты «dilated cloud» и «cloud shadow» не используются: в горах они массово срабатывают
+    на тени рельефа и яркий снег (проверено: до 35% «облачных» пикселей в ясных сценах)."""
     qa = qa.astype("uint16")
     fill = (qa & 1) > 0
-    cloud = ((qa >> 3) & 1) | ((qa >> 4) & 1) | ((qa >> 1) & 1)  # cloud, shadow, dilated
+    cloud_hi = (((qa >> 3) & 1) == 1) & (((qa >> 8) & 3) == 3)
+    cirrus_hi = ((qa >> 14) & 3) == 3
     snow = (qa >> 5) & 1
-    return fill | (qa == 0), cloud.astype(bool), snow.astype(bool)
+    return fill | (qa == 0), (cloud_hi | cirrus_hi), snow.astype(bool)
 
 
 def main(years=None):

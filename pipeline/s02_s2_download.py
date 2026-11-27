@@ -31,9 +31,15 @@ CLOUDY = [0, 3, 8, 9, 10]
 
 
 def scale_offset(item, asset_key):
+    """Масштаб и смещение BOA. В Earth Search при earthsearch:boa_offset_applied=True смещение −0.1
+    (processing baseline ≥ 04.00) уже вычтено из DN, хотя raster:bands его по-прежнему указывает —
+    повторно не применяем (проверено по сырым DN: медиана синего ~770 → 0.077)."""
     a = item.assets[asset_key]
     rb = a.extra_fields.get("raster:bands") or [{}]
-    return rb[0].get("scale", 1e-4), rb[0].get("offset", 0.0)
+    scale, offset = rb[0].get("scale", 1e-4), rb[0].get("offset", 0.0)
+    if item.properties.get("earthsearch:boa_offset_applied"):
+        offset = 0.0
+    return scale, offset
 
 
 def read_item(item):

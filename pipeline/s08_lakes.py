@@ -76,7 +76,10 @@ def main():
         dA = dP = None
         if a1 is not None and a2 is not None:
             dA = a2 - a1
-            if a1 == 0 and a2 > 0:
+            if a1 == 0 and a2 == 0:
+                dA = None
+                status = "только в отдельные годы"
+            elif a1 == 0 and a2 > 0:
                 status = "новое"
             elif a1 > 0 and a2 == 0:
                 status = "не обнаружено в последний год"

@@ -32,10 +32,9 @@ const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 function baseStyle(): StyleSpecification {
   return {
     version: 8,
-    glyphs: undefined,
     sources: {
       osm: { type: 'raster', tiles: [OSM], tileSize: 256, maxzoom: 18, attribution: '© OpenStreetMap' },
-      terrain: { type: 'raster-dem', tiles: [location.origin + '/api/terrain/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'terrarium', maxzoom: 13 },
+      terrain: { type: 'raster-dem', tiles: [location.origin + '/api/terrain/{z}/{x}/{y}.png?v=2'], tileSize: 256, encoding: 'terrarium', maxzoom: 13 },
     },
     layers: [{ id: 'osm', type: 'raster', source: 'osm', paint: { 'raster-saturation': -0.4 } }],
   }
@@ -96,7 +95,7 @@ function ensureVectorLayers(map: MLMap, o: MapOptions, side: Side, interactive: 
     if (interactive) {
       map.on('click', 'rgi-fill', (e) => {
         const f = e.features?.[0]
-        if (f) o.onGlacierClick(String(f.properties!.rgi_id))
+        if (f) (map as any)._gwOpts.onGlacierClick(String(f.properties!.rgi_id))
       })
       map.on('mouseenter', 'rgi-fill', () => (map.getCanvas().style.cursor = 'pointer'))
       map.on('mouseleave', 'rgi-fill', () => (map.getCanvas().style.cursor = ''))
@@ -112,7 +111,7 @@ function ensureVectorLayers(map: MLMap, o: MapOptions, side: Side, interactive: 
     if (interactive) {
       map.on('click', 'lakes-fill', (e) => {
         const f = e.features?.[0]
-        if (f) o.onLakeClick(String(f.properties!.lake_id))
+        if (f) (map as any)._gwOpts.onLakeClick(String(f.properties!.lake_id))
       })
     }
   }
@@ -132,6 +131,8 @@ function ensureVectorLayers(map: MLMap, o: MapOptions, side: Side, interactive: 
 
 function apply(map: MLMap, o: MapOptions, side: Side, interactive: boolean) {
   if (!map.isStyleLoaded()) return
+  // актуальные колбэки для обработчиков кликов (иначе замыкание первого рендера)
+  ;(map as any)._gwOpts = o
   setRaster(map, 'hillshade', o.showHillshade ? 'hillshade' : null, undefined, 0.5)
   setRaster(map, 'imagery', side.imagery || null)
   setRaster(map, 'prob', o.showProb && o.hasProb(side.year) ? `prob_${side.year}` : null)
@@ -156,8 +157,6 @@ export default function MapView(o: MapOptions) {
   const maps = useRef<{ a?: MLMap; b?: MLMap }>({})
   const [pos, setPos] = useState(0.5)
   const [ready, setReady] = useState(0)
-  const opts = useRef(o)
-  opts.current = o
 
   useEffect(() => {
     const [w, s, e, n] = o.bounds
@@ -167,6 +166,7 @@ export default function MapView(o: MapOptions) {
     a.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     a.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     maps.current = { a, b }
+    ;(window as any).__gw = { a, b } // для отладки из консоли браузера
     let syncing = false
     const sync = (from: MLMap, to: MLMap) => () => {
       if (syncing) return
@@ -183,8 +183,6 @@ export default function MapView(o: MapOptions) {
     }
     a.on('load', onLoad)
     b.on('load', onLoad)
-    // при перезагрузке стиля слоёв (setTerrain и т.п.) повторно применяем
-    a.on('styledata', () => opts.current && a.isStyleLoaded() && null)
     return () => {
       a.remove()
       b.remove()

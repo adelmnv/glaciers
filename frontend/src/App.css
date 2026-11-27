@@ -29,7 +29,7 @@ main { flex: 1; min-height: 0; overflow: auto; }
 
 .mapcol { flex: 1; position: relative; min-width: 0; }
 .map-wrap { position: absolute; inset: 0; }
-.map { position: absolute; inset: 0; }
+.map-wrap > .map { position: absolute; inset: 0; }
 .swipe-bar { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.5); cursor: ew-resize; z-index: 5; }
 .swipe-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: #fff; color: #000; border-radius: 50%; width: 32px; height: 32px; display: grid; place-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.4); }
 .swipe-label { position: absolute; top: 10px; z-index: 4; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; padding: 4px 8px; border-radius: 6px; }

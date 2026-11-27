@@ -27,6 +27,9 @@ from s05_labels import BLOCK, TEMPORAL_TEST_YEARS
 
 PATCH = 256
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+# AMP (fp16) выключен: на GTX 16xx cuDNN в fp16 даёт NaN уже на первом прямом проходе (проверено),
+# а bf16 там эмулируется и в 4 раза медленнее fp32.
+USE_AMP = False
 rng = np.random.default_rng(0)
 torch.manual_seed(0)
 
@@ -104,6 +107,8 @@ def make_model(in_ch):
 
 def loss_fn(logits, target):
     valid = target != 255
+    if valid.sum() == 0:
+        return logits.sum() * 0.0
     t = (target == 1).float()
     bce = nn.functional.binary_cross_entropy_with_logits(logits[:, 0][valid], t[valid])
     p = torch.sigmoid(logits[:, 0])[valid]
@@ -126,7 +131,7 @@ def predict_full(model, x, batch=8):
     for i in range(0, len(coords), batch):
         cc = coords[i:i + batch]
         t = torch.from_numpy(np.stack([x[:, a:a + PATCH, b:b + PATCH] for a, b in cc])).to(DEVICE)
-        with torch.autocast(DEVICE, enabled=DEVICE == "cuda"):
+        with torch.autocast(DEVICE, enabled=USE_AMP):
             p = torch.sigmoid(model(t)[:, 0]).float().cpu().numpy()
         for (a, b), pp in zip(cc, p):
             prob[a:a + PATCH, b:b + PATCH] += pp * win
@@ -216,22 +221,25 @@ def run_rf(data, blocks, n=150000):
         X.append(x.reshape(x.shape[0], -1)[:, sel].T)
         Y.append(lab.reshape(-1)[sel])
     X, Y = np.concatenate(X), np.concatenate(Y)
-    rf = RandomForestClassifier(n_estimators=100, max_depth=18, n_jobs=-1, random_state=0, class_weight="balanced")
+    rf = RandomForestClassifier(n_estimators=60, max_depth=16, n_jobs=-1, random_state=0, class_weight="balanced")
     rf.fit(X, Y)
     preds = {}
     for y in data:
-        x = data[y][0]
+        x, lab = data[y]
         c, h, w = x.shape
-        flat = x.reshape(c, -1).T
+        flat = x.reshape(c, -1)
+        # прогноз только там, где он участвует в метриках (есть метка и блок разбиения)
+        need = np.flatnonzero(((lab != 255) & (blocks != 255)).ravel())
         out = np.zeros(h * w, bool)
-        for i in range(0, h * w, 1_000_000):
-            out[i:i + 1_000_000] = rf.predict(flat[i:i + 1_000_000]) == 1
+        for i in range(0, len(need), 1_000_000):
+            idx = need[i:i + 1_000_000]
+            out[idx] = rf.predict(flat[:, idx].T) == 1
         preds[y] = out.reshape(h, w)
     imp = dict(zip(range(X.shape[1]), rf.feature_importances_.round(4).tolist()))
     return preds, {"n_train_pixels": int(len(Y)), "feature_importance": imp}, rf
 
 
-def run_unet(data, blocks, name, epochs=30):
+def run_unet(data, blocks, name, epochs=40):
     in_ch = next(iter(data.values()))[0].shape[0]
     train_years = [y for y in data if y not in TEMPORAL_TEST_YEARS]
     ds_tr = DS(data, train_years, blocks, 0, n_random=160, augment=True)
@@ -241,7 +249,7 @@ def run_unet(data, blocks, name, epochs=30):
     model = make_model(in_ch).to(DEVICE)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=1e-3, total_steps=epochs * len(dl_tr))
-    scaler = torch.amp.GradScaler(enabled=DEVICE == "cuda")
+    scaler = torch.amp.GradScaler(enabled=USE_AMP)
     best, hist = (-1, 0), []
     for ep in range(epochs):
         model.train()
@@ -249,9 +257,11 @@ def run_unet(data, blocks, name, epochs=30):
         for xb, yb in dl_tr:
             xb, yb = xb.to(DEVICE), yb.to(DEVICE)
             opt.zero_grad()
-            with torch.autocast(DEVICE, enabled=DEVICE == "cuda"):
+            with torch.autocast(DEVICE, enabled=USE_AMP):
                 out = model(xb)
             loss = loss_fn(out.float(), yb)
+            if not torch.isfinite(loss):
+                raise RuntimeError("нечисловая потеря — обучение остановлено")
             scaler.scale(loss).backward()
             scaler.step(opt)
             scaler.update()
@@ -263,7 +273,7 @@ def run_unet(data, blocks, name, epochs=30):
         with torch.no_grad():
             for xb, yb in dl_va:
                 xb, yb = xb.to(DEVICE), yb.to(DEVICE)
-                with torch.autocast(DEVICE, enabled=DEVICE == "cuda"):
+                with torch.autocast(DEVICE, enabled=USE_AMP):
                     out = model(xb)
                 vl += loss_fn(out.float(), yb).item()
                 p = (torch.sigmoid(out[:, 0]) > 0.5).cpu().numpy()

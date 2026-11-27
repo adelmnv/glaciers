@@ -121,7 +121,10 @@ def tiles(layer: str, z: int, x: int, y: int):
 @app.get("/api/terrain/{z}/{x}/{y}.png")
 def terrain(z: int, x: int, y: int):
     """Тайлы рельефа в кодировке Terrarium для 3D в MapLibre (Copernicus DEM GLO-30)."""
-    path = RASTERS / "dem.tif"
+    # широкая подложка (s03b) без «стены» на краю района; иначе — расчётный DEM
+    path = RASTERS / "dem_terrain.tif"
+    if not path.exists():
+        path = RASTERS / "dem.tif"
     r = read_tile(path, z, x, y, size=256)
     if r is None:
         h = np.zeros((256, 256), "float32") + 1500
@@ -274,5 +277,15 @@ def sources():
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else []
 
 
+class FrontFiles(StaticFiles):
+    """Статика фронтенда: index.html не кэшируется (имена ассетов с хешем — кэшируются)."""
+
+    async def get_response(self, path, scope):
+        resp = await super().get_response(path, scope)
+        if path in ("", ".", "index.html") or path.endswith(".html"):
+            resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+
 if FRONT.exists():
-    app.mount("/", StaticFiles(directory=FRONT, html=True), name="front")
+    app.mount("/", FrontFiles(directory=FRONT, html=True), name="front")

@@ -447,10 +447,12 @@ function DataTab({ meta }: { meta: Meta }) {
     <div className="page grid2">
       <div className="card">
         <h3>Сцены Sentinel-2 L2A (конец сезона абляции)</h3>
-        <table>
-          <thead><tr><th>Год</th><th>Дата</th><th>Сцены</th><th>Облака/нет данных</th></tr></thead>
-          <tbody>{meta.s2.map((s) => <tr key={s.year}><td>{s.year}</td><td>{s.datetime.slice(0, 10)}</td><td className="mono small">{s.items}</td><td>{fmt(100 * s.cloud_left, 1)}%</td></tr>)}</tbody>
-        </table>
+        <div className="tablewrap">
+          <table>
+            <thead><tr><th>Год</th><th>Дата</th><th>Сцены</th><th>Облака / нет данных</th></tr></thead>
+            <tbody>{meta.s2.map((s) => <tr key={s.year}><td>{s.year}</td><td>{s.datetime.slice(0, 10)}</td><td className="mono small" style={{ wordBreak: 'break-all' }}>{s.items}</td><td>{fmt(100 * s.cloud_left, 1)}%</td></tr>)}</tbody>
+          </table>
+        </div>
         <h3 style={{ marginTop: 18 }}>Сцены Landsat Collection 2 L2</h3>
         <div className="tablewrap" style={{ maxHeight: 320 }}>
           <table>
