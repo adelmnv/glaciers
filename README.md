@@ -18,7 +18,7 @@ MVP веб-ГИС-платформы для мониторинга и анали
   занижает площадь (морена, тени), поэтому ряд — индикатор направления.
 * **Озёра:** 72 устойчивых объекта выше 2800 м, суммарно 2,3–2,6 км².
 
-## Запуск на своём компьютере (Windows, ~15 минут)
+## Запуск на Windows (~15 минут)
 
 Растры весят около 650 МБ, поэтому они лежат не в git, а в архиве на странице **Releases** этого репозитория.
 
@@ -48,10 +48,45 @@ MVP веб-ГИС-платформы для мониторинга и анали
 4. Откройте http://127.0.0.1:8000.
 
 Если данные лежат в другом месте, укажите их путь: `$env:GW_DATA = "D:\путь\web"`.
-На macOS или Linux сделайте те же шаги вручную:
-* `python -m venv .venv && .venv/bin/pip install -r requirements-web.txt`;
-* `cd frontend && npm ci && npm run build`;
-* `cd backend && GW_DATA=../data/web ../.venv/bin/python -m uvicorn app:app --port 8000`.
+
+## Запуск на macOS / Linux (~15 минут)
+
+Подходят Mac и на Apple Silicon (M1–M4), и на Intel. Видеокарта не нужна.
+
+1. Установите Git, Python 3.11 (или 3.12) и Node.js 20 или новее. Проще всего через [Homebrew](https://brew.sh):
+   ```bash
+   brew install git python@3.11 node
+   ```
+   Без Homebrew: скачайте установщики с [python.org](https://www.python.org/downloads/macos/) и [nodejs.org](https://nodejs.org/).
+   Git macOS предложит установить сам при первом вызове `git`.
+2. Клонируйте репозиторий:
+   ```bash
+   cd ~
+   git clone https://github.com/adelmnv/glaciers.git
+   cd glaciers
+   ```
+3. Скачайте `glacierwatch_web_data.zip` (~650 МБ) со страницы
+   [Releases](https://github.com/adelmnv/glaciers/releases) и распакуйте его в папку `data`:
+   ```bash
+   mkdir -p data
+   unzip ~/Downloads/glacierwatch_web_data.zip -d data
+   ```
+   Должен получиться файл `data/web/glacierwatch.sqlite`. Если Safari или Finder уже распаковали архив сами,
+   перенесите папку `web` внутрь `data`.
+4. Запустите:
+   ```bash
+   bash run.sh
+   ```
+   При первом запуске скрипт создаст `.venv`, поставит Python-пакеты и соберёт фронтенд за 3–5 минут.
+   Дальше запуск занимает секунды.
+5. Откройте http://127.0.0.1:8000. Остановить сайт: `Ctrl + C` в Терминале.
+
+Другой порт: `GW_PORT=8080 bash run.sh`. Данные в другом месте: `GW_DATA=/путь/к/web bash run.sh`.
+
+Частые проблемы:
+* «Не найдены данные» — архив распакован не туда (см. шаг 3).
+* «Нужен Python 3.11 или 3.12» — выполните `brew install python@3.11`, затем удалите папку `.venv` (если она появилась) и запустите снова.
+* «Нужен Node.js» — выполните `brew install node`.
 
 Для автора: архивы для Releases собирает `tools\pack_release.ps1` и складывает их в `C:\glaciers_data\release`.
 
