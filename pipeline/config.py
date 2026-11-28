@@ -1,8 +1,9 @@
 """Общие пути и параметры конвейера GlacierWatch Хоргос."""
+import os
 from pathlib import Path
 
 PROJECT = Path(__file__).resolve().parents[1]
-DATA = Path(r"C:\glaciers_data")
+DATA = Path(os.environ.get("GLACIERS_DATA", r"C:\glaciers_data"))  # можно переопределить переменной среды
 RAW = DATA / "raw"
 TEACHER = RAW / "teacher"
 WORK = DATA / "work"

@@ -1,0 +1,18 @@
+# Полный конвейер (скачивание данных, обучение U-Net, экспорт). Python 3.11.
+# PyTorch с CUDA ставится отдельно, см. README:
+#   pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+-r requirements-web.txt
+geopandas==1.2.0
+shapely==2.2.0
+pyogrio==0.13.0
+pyproj==3.7.2
+pandas==3.1.1
+scipy==1.17.1
+scikit-learn==1.9.1
+scikit-image==0.26.0
+pystac-client==0.9.1
+planetary-computer==1.0.0
+requests==2.34.2
+tqdm==4.70.1
+segmentation_models_pytorch==0.6.0
+timm==1.0.31

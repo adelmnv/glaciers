@@ -8,3 +8,5 @@ __pycache__/
 *.pt
 *.sqlite
 .claude/settings.local.json
+/data/
+release/

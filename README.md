@@ -18,15 +18,42 @@ MVP веб-ГИС-платформы для мониторинга и анали
   занижает площадь (морена, тени), поэтому ряд — индикатор направления.
 * **Озёра:** 72 устойчивых объекта выше 2800 м, суммарно 2,3–2,6 км².
 
-## Быстрый старт
+## Запуск на своём компьютере (Windows, ~15 минут)
 
-Данные и модель уже подготовлены в `C:\glaciers_data`. Запуск веб-платформы:
+Растры весят около 650 МБ, поэтому они лежат не в git, а в архиве на странице **Releases** этого репозитория.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File run.ps1
-```
+Нужно заранее установить:
+* [Git](https://git-scm.com/download/win);
+* [Python 3.11](https://www.python.org/downloads/release/python-3119/) — при установке отметьте «Add python.exe to PATH»;
+* [Node.js 20 LTS или новее](https://nodejs.org/).
 
-Затем откройте http://127.0.0.1:8000.
+Видеокарта для просмотра сайта не нужна.
+
+1. Клонируйте репозиторий и перейдите в его папку:
+   ```powershell
+   git clone https://github.com/<владелец>/glacierwatch.git
+   cd glacierwatch
+   ```
+2. Скачайте `glacierwatch_web_data.zip` (~650 МБ) из Releases и распакуйте в папку `data` проекта.
+   Должен получиться файл `data\web\glacierwatch.sqlite`:
+   ```powershell
+   Expand-Archive "$HOME\Downloads\glacierwatch_web_data.zip" -DestinationPath data
+   ```
+3. Запустите:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File run.ps1
+   ```
+   При первом запуске скрипт сам создаст `.venv`, поставит Python-пакеты из `requirements-web.txt` и
+   соберёт фронтенд. Это занимает 3–5 минут, а последующие запуски — секунды.
+4. Откройте http://127.0.0.1:8000.
+
+Если данные лежат в другом месте, укажите их путь: `$env:GW_DATA = "D:\путь\web"`.
+На macOS или Linux сделайте те же шаги вручную:
+* `python -m venv .venv && .venv/bin/pip install -r requirements-web.txt`;
+* `cd frontend && npm ci && npm run build`;
+* `cd backend && GW_DATA=../data/web ../.venv/bin/python -m uvicorn app:app --port 8000`.
+
+Для автора: архивы для Releases собирает `tools\pack_release.ps1` и складывает их в `C:\glaciers_data\release`.
 
 Режим разработки фронтенда (горячая перезагрузка): `cd frontend; npm run dev` → http://localhost:5173
 (бэкенд при этом должен работать на порту 8000).
@@ -75,6 +102,19 @@ powershell -ExecutionPolicy Bypass -File pipeline\run_all.ps1
 
 Можно запускать шаги по отдельности: `C:\glaciers_data\venv\Scripts\python.exe pipeline\s06_train.py unet_dem`.
 Шаги загрузки пропускают уже скачанные годы.
+
+Полный пересчёт на другом компьютере (нужны интернет и, желательно, NVIDIA GPU с 6 ГБ памяти и больше; ориентировочно 2–4 ч):
+1. Распакуйте `glacierwatch_raw.zip` из Releases в папку данных, например `C:\glaciers_data`.
+   Внутри архив содержит `raw\teacher` и `raw\rgi`.
+2. Установите зависимости:
+   ```powershell
+   python -m venv C:\glaciers_data\venv
+   C:\glaciers_data\venv\Scripts\pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
+   C:\glaciers_data\venv\Scripts\pip install -r requirements.txt
+   ```
+3. Запустите `pipeline\run_all.ps1`. Другую папку данных можно задать переменной `$env:GLACIERS_DATA`.
+
+Обученные веса (`glacierwatch_models.zip`) нужны только тем, кто хочет пропустить обучение.
 
 ## Методические оговорки
 
