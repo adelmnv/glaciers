@@ -31,8 +31,8 @@ MVP веб-ГИС-платформы для мониторинга и анали
 
 1. Клонируйте репозиторий и перейдите в его папку:
    ```powershell
-   git clone https://github.com/<владелец>/glacierwatch.git
-   cd glacierwatch
+   git clone https://github.com/adelmnv/glaciers.git
+   cd glaciers
    ```
 2. Скачайте `glacierwatch_web_data.zip` (~650 МБ) из Releases и распакуйте в папку `data` проекта.
    Должен получиться файл `data\web\glacierwatch.sqlite`:
